@@ -1,0 +1,6 @@
+/target
+*.zip
+*.log
+.vscode/
+.idea/
+Thumbs.db
