@@ -17,13 +17,6 @@ A lightweight Windows desktop application for managing separate **Grand Theft Au
 
 ---
 
-<!--
-  Recommended:
-  Add real application screenshots to /screenshots and uncomment this section.
-  Use GitHub image paths, for example:
-  ![DualSave dashboard](screenshots/dashboard.png)
--->
-
 ## What is DualSave?
 
 Sharing a PC shouldn't mean sharing a game save.
@@ -78,27 +71,6 @@ It is built with **Rust** and **egui**, with an emphasis on safe file handling a
 - Animated navigation and interface elements.
 - Notifications and confirmation dialogs.
 - Keyboard shortcuts for navigation and rescanning.
-
-## Screenshots
-
-> **Add screenshots here before publishing.** A few clear screenshots make a project page much easier to understand than a long feature list.
-
-Suggested images:
-
-| Screenshot | Suggested file |
-|---|---|
-| Main dashboard | `screenshots/dashboard.png` |
-| Profile management | `screenshots/profiles.png` |
-| Backup and restore | `screenshots/backups.png` |
-
-When the images are ready, replace this note with:
-
-```markdown
-<div align="center">
-  <img src="screenshots/dashboard.png" alt="DualSave dashboard" width="850">
-  <p><em>DualSave profile dashboard</em></p>
-</div>
-```
 
 ## Compatibility
 
