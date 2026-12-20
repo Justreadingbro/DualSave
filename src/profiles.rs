@@ -23,6 +23,8 @@ pub struct ProfileMeta {
     pub last_updated: Option<DateTime<Utc>>,
     #[serde(default)]
     pub manifest: Vec<FileEntry>,
+    #[serde(default)]
+    pub description: String,
 }
 
 impl ProfileMeta {
@@ -30,6 +32,9 @@ impl ProfileMeta {
         self.manifest.iter().map(|f| f.size).sum()
     }
 }
+
+pub const MAX_DESCRIPTION_CHARS: usize = 120;
+pub const MAX_NAME_CHARS: usize = 40;
 
 #[derive(Serialize, Deserialize)]
 struct ExportInfo {
@@ -107,6 +112,7 @@ impl GameContext {
             last_played: None,
             last_updated: None,
             manifest: scan.files,
+            description: String::new(),
         };
         self.save_profile(&profile)?;
         tracing::warn!("rebuilt metadata for profile {id}");
@@ -115,7 +121,10 @@ impl GameContext {
 
     fn validate_name(&self, name: &str, except: Option<Uuid>) -> Result<String> {
         let name = name.trim().to_string();
-        if name.is_empty() || name.chars().count() > 40 || name.chars().any(|c| c.is_control()) {
+        if name.is_empty()
+            || name.chars().count() > MAX_NAME_CHARS
+            || name.chars().any(|c| c.is_control())
+        {
             return Err(DualSaveError::InvalidName(
                 "use 1 to 40 printable characters".to_string(),
             ));
@@ -144,6 +153,7 @@ impl GameContext {
             last_played: None,
             last_updated: Some(Utc::now()),
             manifest: Vec::new(),
+            description: String::new(),
         };
         if let Err(err) = self.save_profile(&profile) {
             remove_dir_all_quiet(&self.profile_dir(id));
@@ -200,6 +210,7 @@ impl GameContext {
             last_played: None,
             last_updated: Some(Utc::now()),
             manifest: scan.files,
+            description: String::new(),
         };
         if let Err(err) = self.save_profile(&profile) {
             remove_dir_all_quiet(&self.profile_dir(id));
@@ -282,6 +293,24 @@ impl GameContext {
         }
         let dir = self.profile_dir(id);
         fs::remove_dir_all(&dir).ctx(&dir)
+    }
+
+    pub fn update_profile(&self, id: Uuid, name: &str, description: &str) -> Result<()> {
+        let name = self.validate_name(name, Some(id))?;
+        let description = description.trim().to_string();
+        if description.chars().count() > MAX_DESCRIPTION_CHARS
+            || description.chars().any(|c| c.is_control())
+        {
+            return Err(DualSaveError::InvalidName(format!(
+                "description must be at most {MAX_DESCRIPTION_CHARS} printable characters"
+            )));
+        }
+        let _lock = self.acquire_lock()?;
+        let mut profile = self.load_profile(id)?;
+        profile.name = name;
+        profile.description = description;
+        profile.last_updated = Some(Utc::now());
+        self.save_profile(&profile)
     }
 
     pub fn rename_profile(&self, id: Uuid, name: &str) -> Result<()> {
