@@ -5,4 +5,4 @@
 .idea/
 Thumbs.db
 *.md
-*.md
+!README.md
