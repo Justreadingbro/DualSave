@@ -10,6 +10,7 @@ pub mod logging;
 pub mod process;
 pub mod profiles;
 pub mod saves;
+pub mod snapshot;
 pub mod storage;
 pub mod transactions;
 pub mod ui;

@@ -400,3 +400,50 @@ fn switching_with_untracked_active_saves_creates_backup() {
         set(&[("SGTA50000", "untracked-progress")])
     );
 }
+
+#[test]
+fn update_profile_sets_name_and_description() {
+    let e = env();
+    let (a, b) = two_profiles(&e);
+    e.ctx
+        .update_profile(a, "Alpha Prime", "Story mode, 80% complete")
+        .unwrap();
+    let list = e.ctx.list_profiles().unwrap();
+    let alpha = list.iter().find(|p| p.id == a).unwrap();
+    assert_eq!(alpha.name, "Alpha Prime");
+    assert_eq!(alpha.description, "Story mode, 80% complete");
+    assert_eq!(alpha.manifest.len(), 2);
+    assert!(matches!(
+        e.ctx.update_profile(a, "beta", ""),
+        Err(DualSaveError::DuplicateName(_))
+    ));
+    assert!(e.ctx.update_profile(b, "Beta", &"x".repeat(121)).is_err());
+    assert!(e.ctx.update_profile(b, "Beta", "bad\nline").is_err());
+}
+
+#[test]
+fn legacy_profile_metadata_without_description_still_loads() {
+    let e = env();
+    let (a, _) = two_profiles(&e);
+    let path = e.ctx.profile_meta_path(a);
+    let mut value: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+    value.as_object_mut().unwrap().remove("description");
+    fs::write(&path, serde_json::to_string(&value).unwrap()).unwrap();
+    let loaded = e.ctx.load_profile(a).unwrap();
+    assert_eq!(loaded.name, "Alpha");
+    assert!(loaded.description.is_empty());
+}
+
+#[test]
+fn snapshot_reflects_current_state() {
+    let e = env();
+    let (a, _) = two_profiles(&e);
+    let snap = dualsave::snapshot::gather(&e.ctx, &[e.target.parent().unwrap().to_path_buf()]);
+    assert_eq!(snap.profiles.len(), 2);
+    assert_eq!(snap.identity.as_deref(), Some(IDENTITY));
+    assert_eq!(snap.scan.as_ref().unwrap().files.len(), 2);
+    assert!(snap.profile_error.is_none());
+    assert!(snap.discovered.iter().any(|d| d.id == IDENTITY));
+    assert!(snap.meta.active_profile.is_none() || snap.meta.active_profile == Some(a));
+}
